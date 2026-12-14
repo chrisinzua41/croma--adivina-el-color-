@@ -1,0 +1,6 @@
+{
+  "name": "Croma — Adivina el Color",
+  "description": "Juego de percepción cromática y códigos de color en formato HEX, RGB y HSL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
