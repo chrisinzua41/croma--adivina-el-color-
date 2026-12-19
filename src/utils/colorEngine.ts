@@ -1,10 +1,17 @@
 import type {
   ColorFormat,
   ColorSpecimen,
+  ContrastInfo,
   Difficulty,
+  GameMode,
+  GradientInfo,
   HSL,
+  HarmonyInfo,
+  InverseInfo,
   RGB,
   RoundConfig,
+  SequenceInfo,
+  TemperatureInfo,
 } from '../types/game';
 
 export function clamp(val: number, min: number, max: number): number {
@@ -94,13 +101,31 @@ export function formatColorCode(
 /**
  * WCAG relative luminance contrast helper so text over any swatch stays legible.
  */
-export function getContrastInk({ r, g, b }: RGB): '#121417' | '#FFFFFF' {
+export function getRelativeLuminance({ r, g, b }: RGB): number {
   const toLinear = (c: number) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   };
-  const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-  return lum > 0.34 ? '#121417' : '#FFFFFF';
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+export function getContrastRatio(c1: RGB, c2: RGB): number {
+  const l1 = getRelativeLuminance(c1);
+  const l2 = getRelativeLuminance(c2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
+}
+
+export function getWcagBadge(ratio: number): 'AAA' | 'AA' | 'AA Grande' | 'Bajo' {
+  if (ratio >= 7) return 'AAA';
+  if (ratio >= 4.5) return 'AA';
+  if (ratio >= 3) return 'AA Grande';
+  return 'Bajo';
+}
+
+export function getContrastInk(rgb: RGB): '#121417' | '#FFFFFF' {
+  return getRelativeLuminance(rgb) > 0.34 ? '#121417' : '#FFFFFF';
 }
 
 /**
@@ -141,7 +166,6 @@ export function deltaE(c1: RGB, c2: RGB): number {
  */
 export function calculateColorAccuracy(target: RGB, guess: RGB): number {
   const d = deltaE(target, guess);
-  // Delta E of 0 => 100%, Delta E >= 65 => 0%
   const raw = Math.max(0, 100 - (d / 62) * 100);
   return Math.round(raw);
 }
@@ -183,8 +207,37 @@ function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+export function getDailyColorSpecimen(): {
+  dateKey: string;
+  rgb: RGB;
+  hsl: HSL;
+  hex: string;
+  name: string;
+} {
+  const now = new Date();
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(now.getDate()).padStart(2, '0')}`;
+  let seed = 0;
+  for (let i = 0; i < dateKey.length; i += 1) {
+    seed = (seed * 31 + dateKey.charCodeAt(i)) % 1000003;
+  }
+  const h = (seed * 137) % 360;
+  const s = 48 + ((seed * 29) % 42);
+  const l = 38 + ((seed * 17) % 28);
+  const hsl: HSL = { h, s, l };
+  const rgb = hslToRgb(hsl);
+  return {
+    dateKey,
+    rgb,
+    hsl,
+    hex: rgbToHex(rgb),
+    name: getSpanishColorName(hsl),
+  };
+}
+
 function generateVividBalancedRgb(): RGB {
-  // Generate colors across the full gamut while avoiding ultra-muddy near-blacks
   const h = randomInt(0, 359);
   const s = randomInt(22, 94);
   const l = randomInt(24, 78);
@@ -198,10 +251,13 @@ function buildHintText(rgb: RGB, hsl: HSL): string {
   if (rgb.g === maxChannel) dominant.push('Verde');
   if (rgb.b === maxChannel) dominant.push('Azul');
 
-  const temp =
-    hsl.h >= 75 && hsl.h <= 265 ? 'Tono frío' : 'Tono cálido';
+  const temp = hsl.h >= 75 && hsl.h <= 265 ? 'Tono frío' : 'Tono cálido';
   const lumLabel =
-    hsl.l < 38 ? 'luminosidad baja' : hsl.l > 66 ? 'luminosidad alta' : 'luminosidad media';
+    hsl.l < 38
+      ? 'luminosidad baja'
+      : hsl.l > 66
+      ? 'luminosidad alta'
+      : 'luminosidad media';
 
   return `${temp} · Canal dominante: ${dominant.join(' / ')} · ${lumLabel}`;
 }
@@ -212,10 +268,34 @@ export function getOptionCount(difficulty: Difficulty): number {
   return 9;
 }
 
+const HARMONY_RULES = [
+  {
+    ruleLabel: 'Complementario (+180°)',
+    ruleDesc: 'El color opuesto exacto en la rueda cromática (+180° de matiz).',
+    hueShift: 180,
+  },
+  {
+    ruleLabel: 'Análogo cálido (+35°)',
+    ruleDesc: 'Tono vecino cercano (+35° en sentido horario en la rueda).',
+    hueShift: 35,
+  },
+  {
+    ruleLabel: 'Triádico (+120°)',
+    ruleDesc: 'Vértice del triángulo equilátero cromático (+120° de matiz).',
+    hueShift: 120,
+  },
+  {
+    ruleLabel: 'Complementario dividido (+150°)',
+    ruleDesc: 'Tono adyacente al opuesto directo (+150° en la rueda cromática).',
+    hueShift: 150,
+  },
+] as const;
+
 export function generateRound(
   difficulty: Difficulty,
   formatPreference: ColorFormat,
-  customTarget?: { rgb: RGB; name?: string }
+  customTarget?: { rgb: RGB; name?: string },
+  gameMode: GameMode = 'classic'
 ): RoundConfig {
   const formats: Array<'hex' | 'rgb' | 'hsl'> = ['hex', 'rgb', 'hsl'];
   const activeFormat: 'hex' | 'rgb' | 'hsl' =
@@ -223,14 +303,331 @@ export function generateRound(
       ? formats[randomInt(0, formats.length - 1)]
       : formatPreference;
 
-  const targetRgb = customTarget ? customTarget.rgb : generateVividBalancedRgb();
+  let harmonyInfo: HarmonyInfo | undefined;
+  let contrastInfo: ContrastInfo | undefined;
+  let gradientInfo: GradientInfo | undefined;
+  let temperatureInfo: TemperatureInfo | undefined;
+  let sequenceInfo: SequenceInfo | undefined;
+  let inverseInfo: InverseInfo | undefined;
+  let targetRgb: RGB;
+
+  if (gameMode === 'harmony') {
+    const baseHsl: HSL = customTarget
+      ? rgbToHsl(customTarget.rgb)
+      : {
+          h: randomInt(0, 359),
+          s: randomInt(58, 92),
+          l: randomInt(38, 64),
+        };
+    const baseRgb = customTarget ? customTarget.rgb : hslToRgb(baseHsl);
+    const rule = HARMONY_RULES[randomInt(0, HARMONY_RULES.length - 1)];
+    const targetHsl: HSL = {
+      h: (baseHsl.h + rule.hueShift) % 360,
+      s: baseHsl.s,
+      l: baseHsl.l,
+    };
+    targetRgb = hslToRgb(targetHsl);
+
+    const baseSpecimen: ColorSpecimen = {
+      id: `base-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: baseRgb,
+      hsl: baseHsl,
+      hex: rgbToHex(baseRgb),
+      name: customTarget?.name || getSpanishColorName(baseHsl),
+      formattedCode: formatColorCode(baseRgb, baseHsl, activeFormat),
+      isTarget: false,
+    };
+
+    harmonyInfo = {
+      base: baseSpecimen,
+      ruleLabel: rule.ruleLabel,
+      ruleDesc: rule.ruleDesc,
+      hueShift: rule.hueShift,
+    };
+  } else if (gameMode === 'contrast') {
+    const challengeKind = randomInt(0, 3);
+    const baseHue = customTarget ? rgbToHsl(customTarget.rgb).h : randomInt(0, 359);
+    let baseHsl: HSL;
+    let targetHsl: HSL;
+    let taskLabel = '';
+    let taskDesc = '';
+
+    if (challengeKind === 0) {
+      baseHsl = customTarget
+        ? rgbToHsl(customTarget.rgb)
+        : { h: baseHue, s: randomInt(48, 86), l: randomInt(22, 46) };
+      targetHsl = {
+        h: baseHsl.h,
+        s: baseHsl.s,
+        l: clamp(baseHsl.l + 28, 45, 88),
+      };
+      taskLabel = 'Brillo +28%';
+      taskDesc = 'Encuentra el mismo matiz exactamente un +28% más luminoso.';
+    } else if (challengeKind === 1) {
+      baseHsl = customTarget
+        ? rgbToHsl(customTarget.rgb)
+        : { h: baseHue, s: randomInt(48, 86), l: randomInt(54, 78) };
+      targetHsl = {
+        h: baseHsl.h,
+        s: baseHsl.s,
+        l: clamp(baseHsl.l - 28, 14, 54),
+      };
+      taskLabel = 'Sombra -28%';
+      taskDesc = 'Identifica el mismo tono un 28% más oscuro y profundo.';
+    } else if (challengeKind === 2) {
+      baseHsl = customTarget
+        ? rgbToHsl(customTarget.rgb)
+        : { h: baseHue, s: randomInt(16, 40), l: randomInt(42, 58) };
+      targetHsl = {
+        h: baseHsl.h,
+        s: clamp(baseHsl.s + 42, 60, 96),
+        l: baseHsl.l,
+      };
+      taskLabel = 'Pureza +42%';
+      taskDesc = 'Elige la versión con saturación pura (+42% S) manteniendo luminosidad.';
+    } else {
+      const darkBase = randomInt(0, 1) === 0;
+      baseHsl = customTarget
+        ? rgbToHsl(customTarget.rgb)
+        : {
+            h: baseHue,
+            s: randomInt(42, 82),
+            l: darkBase ? randomInt(16, 26) : randomInt(76, 86),
+          };
+      targetHsl = {
+        h: baseHsl.h,
+        s: clamp(baseHsl.s - 8, 28, 85),
+        l: getRelativeLuminance(hslToRgb(baseHsl)) > 0.34 ? 18 : 88,
+      };
+      taskLabel = 'Contraste WCAG AA+';
+      taskDesc = 'Encuentra el par legible de alto contraste (≥ 4.5:1) sobre el color base.';
+    }
+
+    const baseRgb = customTarget ? customTarget.rgb : hslToRgb(baseHsl);
+    targetRgb = hslToRgb(targetHsl);
+    const ratio = getContrastRatio(baseRgb, targetRgb);
+
+    const baseSpecimen: ColorSpecimen = {
+      id: `cbase-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: baseRgb,
+      hsl: baseHsl,
+      hex: rgbToHex(baseRgb),
+      name: customTarget?.name || getSpanishColorName(baseHsl),
+      formattedCode: formatColorCode(baseRgb, baseHsl, activeFormat),
+      isTarget: false,
+    };
+
+    contrastInfo = {
+      base: baseSpecimen,
+      taskLabel,
+      taskDesc,
+      targetRatio: ratio,
+    };
+  } else if (gameMode === 'gradient') {
+    const startHsl: HSL = customTarget
+      ? rgbToHsl(customTarget.rgb)
+      : { h: randomInt(0, 359), s: randomInt(62, 92), l: randomInt(34, 62) };
+    const startRgb = customTarget ? customTarget.rgb : hslToRgb(startHsl);
+    const hueSpan = randomInt(85, 165) * (randomInt(0, 1) === 0 ? 1 : -1);
+    const endHsl: HSL = {
+      h: (startHsl.h + hueSpan + 360) % 360,
+      s: clamp(startHsl.s + randomInt(-12, 12), 45, 95),
+      l: clamp(startHsl.l + randomInt(-14, 14), 28, 72),
+    };
+    const endRgb = hslToRgb(endHsl);
+    const ratios: Array<25 | 50 | 75> = [25, 50, 75];
+    const mixPercent = ratios[randomInt(0, ratios.length - 1)];
+    const t = mixPercent / 100;
+    targetRgb = {
+      r: Math.round(startRgb.r + (endRgb.r - startRgb.r) * t),
+      g: Math.round(startRgb.g + (endRgb.g - startRgb.g) * t),
+      b: Math.round(startRgb.b + (endRgb.b - startRgb.b) * t),
+    };
+
+    const startSpecimen: ColorSpecimen = {
+      id: `gstart-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: startRgb,
+      hsl: startHsl,
+      hex: rgbToHex(startRgb),
+      name: customTarget?.name || getSpanishColorName(startHsl),
+      formattedCode: formatColorCode(startRgb, startHsl, activeFormat),
+      isTarget: false,
+    };
+    const endSpecimen: ColorSpecimen = {
+      id: `gend-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: endRgb,
+      hsl: endHsl,
+      hex: rgbToHex(endRgb),
+      name: getSpanishColorName(endHsl),
+      formattedCode: formatColorCode(endRgb, endHsl, activeFormat),
+      isTarget: false,
+    };
+    gradientInfo = {
+      start: startSpecimen,
+      end: endSpecimen,
+      mixPercent,
+    };
+  } else if (gameMode === 'temperature') {
+    const tempChoice = randomInt(0, 2);
+    const baseHsl: HSL = customTarget
+      ? rgbToHsl(customTarget.rgb)
+      : tempChoice === 0
+      ? { h: randomInt(165, 245), s: randomInt(48, 82), l: randomInt(40, 62) }
+      : tempChoice === 1
+      ? { h: randomInt(10, 52), s: randomInt(54, 88), l: randomInt(42, 64) }
+      : { h: randomInt(0, 359), s: randomInt(58, 90), l: randomInt(42, 60) };
+    const baseRgb = customTarget ? customTarget.rgb : hslToRgb(baseHsl);
+
+    let targetHsl: HSL;
+    let taskLabel = '';
+    let taskDesc = '';
+    let kelvinLabel = '';
+
+    if (tempChoice === 0) {
+      targetHsl = {
+        h: randomInt(22, 42),
+        s: clamp(baseHsl.s + 8, 56, 92),
+        l: clamp(baseHsl.l + 4, 42, 68),
+      };
+      taskLabel = 'Cálido 2700K';
+      taskDesc =
+        'Lleva la escena hacia luz cálida dorada/ámbar (2700K) manteniendo brillo equilibrado.';
+      kelvinLabel = '2700K · Ámbar cálido';
+    } else if (tempChoice === 1) {
+      targetHsl = {
+        h: randomInt(195, 224),
+        s: clamp(baseHsl.s + 6, 54, 92),
+        l: clamp(baseHsl.l - 2, 38, 66),
+      };
+      taskLabel = 'Frío 7500K';
+      taskDesc =
+        'Desplaza el matiz hacia luz fría azulada/cielo de día nublado (7500K).';
+      kelvinLabel = '7500K · Azul frío';
+    } else {
+      targetHsl = {
+        h: (baseHsl.h + 180) % 360,
+        s: clamp(Math.round(baseHsl.s * 0.48), 18, 46),
+        l: clamp(baseHsl.l, 38, 64),
+      };
+      taskLabel = 'Balance Neutro 5000K';
+      taskDesc =
+        'Encuentra el contrapeso térmico opuesto con saturación moderada para neutralizar (5000K).';
+      kelvinLabel = '5000K · Equilibrio neutro';
+    }
+
+    targetRgb = hslToRgb(targetHsl);
+    const baseSpecimen: ColorSpecimen = {
+      id: `tbase-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: baseRgb,
+      hsl: baseHsl,
+      hex: rgbToHex(baseRgb),
+      name: customTarget?.name || getSpanishColorName(baseHsl),
+      formattedCode: formatColorCode(baseRgb, baseHsl, activeFormat),
+      isTarget: false,
+    };
+
+    temperatureInfo = {
+      base: baseSpecimen,
+      taskLabel,
+      taskDesc,
+      kelvinLabel,
+    };
+  } else if (gameMode === 'sequence') {
+    const seqType = randomInt(0, 2);
+    const startHsl: HSL = customTarget
+      ? rgbToHsl(customTarget.rgb)
+      : seqType === 0
+      ? { h: randomInt(0, 359), s: randomInt(64, 90), l: randomInt(44, 58) }
+      : seqType === 1
+      ? { h: randomInt(0, 359), s: randomInt(58, 88), l: randomInt(20, 30) }
+      : { h: randomInt(0, 359), s: randomInt(16, 28), l: randomInt(44, 58) };
+
+    const hueStep = seqType === 0 ? (randomInt(0, 1) === 0 ? 35 : -35) : 0;
+    const lightStep = seqType === 1 ? 16 : 0;
+    const satStep = seqType === 2 ? 20 : 0;
+
+    const makeStep = (idx: number): ColorSpecimen => {
+      const h: HSL = {
+        h: (startHsl.h + hueStep * idx + 360) % 360,
+        s: clamp(startHsl.s + satStep * idx, 14, 96),
+        l: clamp(startHsl.l + lightStep * idx, 18, 86),
+      };
+      const rgb = hslToRgb(h);
+      return {
+        id: `seq-${idx}-${Math.random().toString(36).slice(2, 8)}`,
+        rgb,
+        hsl: h,
+        hex: rgbToHex(rgb),
+        name: getSpanishColorName(h),
+        formattedCode: formatColorCode(rgb, h, activeFormat),
+        isTarget: idx === 3,
+      };
+    };
+
+    const steps = [makeStep(0), makeStep(1), makeStep(2)];
+    const targetStep = makeStep(3);
+    targetRgb = targetStep.rgb;
+
+    const patternLabel =
+      seqType === 0
+        ? `Giro de matiz (${hueStep > 0 ? '+35°' : '-35°'} / paso)`
+        : seqType === 1
+        ? 'Escala de claridad (+16% L / paso)'
+        : 'Escala de pureza (+20% S / paso)';
+    const patternDesc =
+      seqType === 0
+        ? 'Cada ficha rota su ángulo cromático de forma constante. Deduce el 4.º tono de la serie.'
+        : seqType === 1
+        ? 'Cada ficha aclara su luminosidad un +16% manteniendo el mismo matiz base.'
+        : 'Cada ficha gana +20% de saturación pura desde el primer tono hasta el cuarto.';
+
+    sequenceInfo = {
+      steps,
+      patternLabel,
+      patternDesc,
+    };
+  } else if (gameMode === 'inverse') {
+    const baseRgb = customTarget ? customTarget.rgb : generateVividBalancedRgb();
+    const baseHsl = rgbToHsl(baseRgb);
+    targetRgb = {
+      r: 255 - baseRgb.r,
+      g: 255 - baseRgb.g,
+      b: 255 - baseRgb.b,
+    };
+
+    const baseSpecimen: ColorSpecimen = {
+      id: `invbase-${Math.random().toString(36).slice(2, 9)}`,
+      rgb: baseRgb,
+      hsl: baseHsl,
+      hex: rgbToHex(baseRgb),
+      name: customTarget?.name || getSpanishColorName(baseHsl),
+      formattedCode: formatColorCode(baseRgb, baseHsl, activeFormat),
+      isTarget: false,
+    };
+
+    inverseInfo = {
+      base: baseSpecimen,
+    };
+  } else {
+    targetRgb = customTarget ? customTarget.rgb : generateVividBalancedRgb();
+  }
+
   const targetHsl = rgbToHsl(targetRgb);
   const targetSpecimen: ColorSpecimen = {
     id: `target-${Math.random().toString(36).slice(2, 9)}`,
     rgb: targetRgb,
     hsl: targetHsl,
     hex: rgbToHex(targetRgb),
-    name: customTarget?.name || getSpanishColorName(targetHsl),
+    name:
+      gameMode !== 'harmony' &&
+      gameMode !== 'contrast' &&
+      gameMode !== 'gradient' &&
+      gameMode !== 'temperature' &&
+      gameMode !== 'sequence' &&
+      gameMode !== 'inverse' &&
+      customTarget?.name
+        ? customTarget.name
+        : getSpanishColorName(targetHsl),
     formattedCode: formatColorCode(targetRgb, targetHsl, activeFormat),
     isTarget: true,
   };
@@ -251,10 +648,12 @@ export function generateRound(
     if (difficulty === 'easy') {
       candidateRgb = generateVividBalancedRgb();
     } else {
-      // Perturb target in HSL space for closer, meaningful chromatic distractors
-      const hueJitter = difficulty === 'normal' ? randomInt(-55, 55) : randomInt(-24, 24);
-      const satJitter = difficulty === 'normal' ? randomInt(-28, 28) : randomInt(-16, 16);
-      const lightJitter = difficulty === 'normal' ? randomInt(-22, 22) : randomInt(-13, 13);
+      const hueJitter =
+        difficulty === 'normal' ? randomInt(-55, 55) : randomInt(-24, 24);
+      const satJitter =
+        difficulty === 'normal' ? randomInt(-28, 28) : randomInt(-16, 16);
+      const lightJitter =
+        difficulty === 'normal' ? randomInt(-22, 22) : randomInt(-13, 13);
 
       candidateRgb = hslToRgb({
         h: (targetHsl.h + hueJitter + 360) % 360,
@@ -313,6 +712,25 @@ export function generateRound(
     target: targetSpecimen,
     options,
     activeFormat,
-    hintText: buildHintText(targetRgb, targetHsl),
+    hintText:
+      gameMode === 'harmony' && harmonyInfo
+        ? `${harmonyInfo.ruleLabel} · Matiz objetivo: ${targetHsl.h}° (${targetSpecimen.name})`
+        : gameMode === 'contrast' && contrastInfo
+        ? `${contrastInfo.taskLabel} · Luminosidad ${targetHsl.l}% · Ratio ${contrastInfo.targetRatio}:1`
+        : gameMode === 'gradient' && gradientInfo
+        ? `Mezcla al ${gradientInfo.mixPercent}% · ${targetSpecimen.name} (${targetSpecimen.hex})`
+        : gameMode === 'temperature' && temperatureInfo
+        ? `${temperatureInfo.kelvinLabel} · ${targetSpecimen.name} (${targetHsl.h}°)`
+        : gameMode === 'sequence' && sequenceInfo
+        ? `${sequenceInfo.patternLabel} · Objetivo: ${targetSpecimen.name} (${targetSpecimen.hex})`
+        : gameMode === 'inverse' && inverseInfo
+        ? `Negativo RGB (${targetRgb.r}, ${targetRgb.g}, ${targetRgb.b}) · ${targetSpecimen.name} (${targetSpecimen.hex})`
+        : buildHintText(targetRgb, targetHsl),
+    harmony: harmonyInfo,
+    contrast: contrastInfo,
+    gradient: gradientInfo,
+    temperature: temperatureInfo,
+    sequence: sequenceInfo,
+    inverse: inverseInfo,
   };
 }

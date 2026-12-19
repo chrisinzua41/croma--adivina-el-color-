@@ -1,0 +1,1307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isSupremeOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'chrisinzua41@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSupremeOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProgress(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'gamesPlayed',
+        'totalRounds',
+        'correctRounds',
+        'bestScore',
+        'bestStreak',
+        'bestMixerAccuracy',
+        'soundEnabled',
+        'pointsBalance',
+        'adminUnlocked',
+        'freeHints',
+        'streakShields',
+        'liveDeltaUnlocked',
+        'skipIntro',
+        'discoveredColors',
+        'topTimes',
+        'redeemedCodes',
+        'level',
+        'xp',
+        'eliminators',
+        'xpBoostCharges',
+        'pointBoostCharges',
+        'vipUnlocked',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId',
+        'gamesPlayed',
+        'totalRounds',
+        'correctRounds',
+        'bestScore',
+        'bestStreak',
+        'bestMixerAccuracy',
+        'soundEnabled',
+        'pointsBalance',
+        'adminUnlocked',
+        'freeHints',
+        'streakShields',
+        'liveDeltaUnlocked',
+        'skipIntro',
+        'discoveredColors',
+        'topTimes',
+        'redeemedCodes',
+        'level',
+        'xp',
+        'eliminators',
+        'xpBoostCharges',
+        'pointBoostCharges',
+        'vipUnlocked',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.gamesPlayed is number && data.gamesPlayed >= 0 &&
+      data.totalRounds is number && data.totalRounds >= 0 &&
+      data.correctRounds is number && data.correctRounds >= 0 &&
+      data.bestScore is number && data.bestScore >= 0 &&
+      data.bestStreak is number && data.bestStreak >= 0 &&
+      data.bestMixerAccuracy is number && data.bestMixerAccuracy >= 0 && data.bestMixerAccuracy <= 100 &&
+      data.soundEnabled is bool &&
+      data.pointsBalance is number && data.pointsBalance >= 0 &&
+      data.adminUnlocked is bool &&
+      data.freeHints is number && data.freeHints >= 0 &&
+      data.streakShields is number && data.streakShields >= 0 &&
+      data.liveDeltaUnlocked is bool &&
+      data.skipIntro is bool &&
+      data.discoveredColors is list && data.discoveredColors.size() <= 36 &&
+      (data.discoveredColors.size() == 0 || data.discoveredColors[0] is map) &&
+      data.topTimes is list && data.topTimes.size() <= 10 &&
+      (data.topTimes.size() == 0 || data.topTimes[0] is map) &&
+      data.redeemedCodes is list && data.redeemedCodes.size() <= 50 &&
+      (data.redeemedCodes.size() == 0 || data.redeemedCodes[0] is string) &&
+      data.level is number && data.level >= 1 && data.level <= 9999 &&
+      data.xp is number && data.xp >= 0 &&
+      data.eliminators is number && data.eliminators >= 0 &&
+      data.xpBoostCharges is number && data.xpBoostCharges >= 0 &&
+      data.pointBoostCharges is number && data.pointBoostCharges >= 0 &&
+      data.vipUnlocked is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGlobalAppConfig(data) {
+      return data.keys().hasAll([
+        'roundsPerMatch',
+        'survivalLives',
+        'basePoints',
+        'hintPenalty',
+        'revealTargetCodeInPlay',
+        'adminUsers',
+        'announcementText',
+        'announcementEnabled',
+        'announcementTone',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'roundsPerMatch',
+        'survivalLives',
+        'basePoints',
+        'hintPenalty',
+        'revealTargetCodeInPlay',
+        'adminUsers',
+        'announcementText',
+        'announcementEnabled',
+        'announcementTone',
+        'updatedAt'
+      ]) &&
+      data.roundsPerMatch is number && data.roundsPerMatch >= 1 && data.roundsPerMatch <= 50 &&
+      data.survivalLives is number && data.survivalLives >= 1 && data.survivalLives <= 20 &&
+      data.basePoints is number && data.basePoints >= 10 && data.basePoints <= 10000 &&
+      data.hintPenalty is number && data.hintPenalty >= 0 && data.hintPenalty <= 1000 &&
+      data.revealTargetCodeInPlay is bool &&
+      data.adminUsers is list && data.adminUsers.size() <= 50 &&
+      (data.adminUsers.size() == 0 || data.adminUsers[0] is string) &&
+      data.announcementText is string && data.announcementText.size() <= 500 &&
+      data.announcementEnabled is bool &&
+      data.announcementTone in ['neutral', 'highlight', 'alert'] &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRedeemCode(data) {
+      return data.keys().hasAll([
+        'code',
+        'active',
+        'maxUses',
+        'usesCount',
+        'rewardPoints',
+        'rewardFreeHints',
+        'rewardStreakShields',
+        'rewardUnlockLiveDelta',
+        'rewardUnlockAdmin',
+        'requiredPoints',
+        'requiredGames',
+        'requiredItem',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'code',
+        'active',
+        'maxUses',
+        'usesCount',
+        'rewardPoints',
+        'rewardFreeHints',
+        'rewardStreakShields',
+        'rewardUnlockLiveDelta',
+        'rewardUnlockAdmin',
+        'requiredPoints',
+        'requiredGames',
+        'requiredItem',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.code is string &&
+      data.code.size() >= 3 && data.code.size() <= 32 &&
+      data.code.matches('^[A-Z0-9_\\-]+$') &&
+      data.active is bool &&
+      data.maxUses is number && data.maxUses >= 0 && data.maxUses <= 1000000 &&
+      data.usesCount is number && data.usesCount >= 0 && data.usesCount <= 1000000 &&
+      data.rewardPoints is number && data.rewardPoints >= 0 && data.rewardPoints <= 1000000 &&
+      data.rewardFreeHints is number && data.rewardFreeHints >= 0 && data.rewardFreeHints <= 1000 &&
+      data.rewardStreakShields is number && data.rewardStreakShields >= 0 && data.rewardStreakShields <= 1000 &&
+      data.rewardUnlockLiveDelta is bool &&
+      data.rewardUnlockAdmin is bool &&
+      data.requiredPoints is number && data.requiredPoints >= 0 && data.requiredPoints <= 1000000 &&
+      data.requiredGames is number && data.requiredGames >= 0 && data.requiredGames <= 100000 &&
+      data.requiredItem in ['none', 'free_hint', 'streak_shield', 'live_delta'] &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBanHash(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]+$');
+    }
+
+    function isValidBannedPlayerStatus(data) {
+      return data.keys().hasAll([
+        'banId',
+        'active',
+        'reason',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'banId',
+        'active',
+        'reason',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.banId) &&
+      data.active is bool &&
+      data.reason is string && data.reason.size() <= 200 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerBanRecord(data) {
+      return data.keys().hasAll([
+        'banId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'reason',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'banId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'reason',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.banId) &&
+      data.targetLabel is string && data.targetLabel.size() >= 2 && data.targetLabel.size() <= 160 &&
+      data.targetType in ['email', 'uid'] &&
+      data.active is bool &&
+      data.reason is string && data.reason.size() <= 200 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerWarningStatus(data) {
+      return data.keys().hasAll([
+        'warnId',
+        'active',
+        'message',
+        'warningCount',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'warnId',
+        'active',
+        'message',
+        'warningCount',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.warnId) &&
+      data.active is bool &&
+      data.message is string && data.message.size() <= 250 &&
+      data.warningCount is number && data.warningCount >= 1 && data.warningCount <= 99 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerWarningRecord(data) {
+      return data.keys().hasAll([
+        'warnId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'message',
+        'warningCount',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'warnId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'message',
+        'warningCount',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.warnId) &&
+      data.targetLabel is string && data.targetLabel.size() >= 2 && data.targetLabel.size() <= 160 &&
+      data.targetType in ['email', 'uid'] &&
+      data.active is bool &&
+      data.message is string && data.message.size() <= 250 &&
+      data.warningCount is number && data.warningCount >= 1 && data.warningCount <= 99 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerGiftStatus(data) {
+      return data.keys().hasAll([
+        'giftBoxId',
+        'active',
+        'giftSeq',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'giftBoxId',
+        'active',
+        'giftSeq',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.giftBoxId) &&
+      data.active is bool &&
+      data.giftSeq is number && data.giftSeq >= 1 && data.giftSeq <= 1000000 &&
+      data.points is number && data.points >= 0 && data.points <= 1000000 &&
+      data.freeHints is number && data.freeHints >= 0 && data.freeHints <= 1000 &&
+      data.streakShields is number && data.streakShields >= 0 && data.streakShields <= 1000 &&
+      data.eliminators is number && data.eliminators >= 0 && data.eliminators <= 1000 &&
+      data.xp is number && data.xp >= 0 && data.xp <= 100000 &&
+      data.unlockVip is bool &&
+      data.unlockLiveDelta is bool &&
+      data.unlockAdmin is bool &&
+      data.message is string && data.message.size() <= 250 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerGiftRecord(data) {
+      return data.keys().hasAll([
+        'giftBoxId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'giftSeq',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'giftBoxId',
+        'targetLabel',
+        'targetType',
+        'active',
+        'giftSeq',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidBanHash(data.giftBoxId) &&
+      data.targetLabel is string && data.targetLabel.size() >= 2 && data.targetLabel.size() <= 160 &&
+      data.targetType in ['email', 'uid'] &&
+      data.active is bool &&
+      data.giftSeq is number && data.giftSeq >= 1 && data.giftSeq <= 1000000 &&
+      data.points is number && data.points >= 0 && data.points <= 1000000 &&
+      data.freeHints is number && data.freeHints >= 0 && data.freeHints <= 1000 &&
+      data.streakShields is number && data.streakShields >= 0 && data.streakShields <= 1000 &&
+      data.eliminators is number && data.eliminators >= 0 && data.eliminators <= 1000 &&
+      data.xp is number && data.xp >= 0 && data.xp <= 100000 &&
+      data.unlockVip is bool &&
+      data.unlockLiveDelta is bool &&
+      data.unlockAdmin is bool &&
+      data.message is string && data.message.size() <= 250 &&
+      isValidId(data.createdBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerDirectoryEntry(data) {
+      return data.keys().hasAll([
+        'uid',
+        'ownerId',
+        'displayName',
+        'email',
+        'photoURL',
+        'level',
+        'bestScore',
+        'gamesPlayed',
+        'pointsBalance',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid',
+        'ownerId',
+        'displayName',
+        'email',
+        'photoURL',
+        'level',
+        'bestScore',
+        'gamesPlayed',
+        'pointsBalance',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isValidId(data.ownerId) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.email is string && data.email.size() <= 160 &&
+      data.photoURL is string && data.photoURL.size() <= 500 &&
+      data.level is number && data.level >= 1 && data.level <= 9999 &&
+      data.bestScore is number && data.bestScore >= 0 &&
+      data.gamesPlayed is number && data.gamesPlayed >= 0 &&
+      data.pointsBalance is number && data.pointsBalance >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Connectivity health-check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // User game progress (strictly scoped to owner or admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProgress(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProgress(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'gamesPlayed',
+              'totalRounds',
+              'correctRounds',
+              'bestScore',
+              'bestStreak',
+              'bestMixerAccuracy',
+              'soundEnabled',
+              'pointsBalance',
+              'adminUnlocked',
+              'freeHints',
+              'streakShields',
+              'liveDeltaUnlocked',
+              'skipIntro',
+              'discoveredColors',
+              'topTimes',
+              'redeemedCodes',
+              'level',
+              'xp',
+              'eliminators',
+              'xpBoostCharges',
+              'pointBoostCharges',
+              'vipUnlocked',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Administrator UID allowlist
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Global configuration and announcement banner
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'global';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'global' &&
+        isValidGlobalAppConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'global' &&
+        isValidGlobalAppConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'roundsPerMatch',
+          'survivalLives',
+          'basePoints',
+          'hintPenalty',
+          'revealTargetCodeInPlay',
+          'adminUsers',
+          'announcementText',
+          'announcementEnabled',
+          'announcementTone',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Redeemable reward codes created by admins
+    match /redeem_codes/{codeId} {
+      allow get: if isValidId(codeId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(codeId) &&
+        isValidRedeemCode(incoming()) &&
+        incoming().code == codeId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().usesCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().rewardPoints > 0 ||
+          incoming().rewardFreeHints > 0 ||
+          incoming().rewardStreakShields > 0 ||
+          incoming().rewardUnlockLiveDelta == true ||
+          incoming().rewardUnlockAdmin == true
+        );
+      allow update: if isValidId(codeId) &&
+        isValidRedeemCode(incoming()) && (
+          (
+            isAdmin() &&
+            incoming().code == existing().code &&
+            incoming().createdBy == existing().createdBy &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'active',
+              'maxUses',
+              'usesCount',
+              'rewardPoints',
+              'rewardFreeHints',
+              'rewardStreakShields',
+              'rewardUnlockLiveDelta',
+              'rewardUnlockAdmin',
+              'requiredPoints',
+              'requiredGames',
+              'requiredItem',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().active == true &&
+            (existing().maxUses == 0 || existing().usesCount < existing().maxUses) &&
+            incoming().usesCount == existing().usesCount + 1 &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'usesCount',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(codeId);
+    }
+
+    // Zero-PII ban status (managed strictly by supreme owner)
+    match /banned_players/{banId} {
+      allow get: if isValidBanHash(banId) && isSignedIn();
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(banId) &&
+        isValidBannedPlayerStatus(incoming()) &&
+        incoming().banId == banId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupremeOwner() &&
+        isValidBanHash(banId) &&
+        isValidBannedPlayerStatus(incoming()) &&
+        incoming().banId == existing().banId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'reason',
+          'updatedAt'
+        ]);
+      allow delete: if isSupremeOwner() && isValidBanHash(banId);
+    }
+
+    // Private supreme-owner directory of banned players
+    match /owner_bans/{banId} {
+      allow get: if isSupremeOwner() && isValidBanHash(banId);
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(banId) &&
+        isValidOwnerBanRecord(incoming()) &&
+        incoming().banId == banId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupremeOwner() &&
+        isValidBanHash(banId) &&
+        isValidOwnerBanRecord(incoming()) &&
+        incoming().banId == existing().banId &&
+        incoming().targetLabel == existing().targetLabel &&
+        incoming().targetType == existing().targetType &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'reason',
+          'updatedAt'
+        ]);
+      allow delete: if isSupremeOwner() && isValidBanHash(banId);
+    }
+
+    // Zero-PII player warning status (managed strictly by supreme owner)
+    match /player_warnings/{warnId} {
+      allow get: if isValidBanHash(warnId) && isSignedIn();
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(warnId) &&
+        isValidPlayerWarningStatus(incoming()) &&
+        incoming().warnId == warnId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupremeOwner() &&
+        isValidBanHash(warnId) &&
+        isValidPlayerWarningStatus(incoming()) &&
+        incoming().warnId == existing().warnId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'message',
+          'warningCount',
+          'updatedAt'
+        ]);
+      allow delete: if isSupremeOwner() && isValidBanHash(warnId);
+    }
+
+    // Private supreme-owner directory of warned players
+    match /owner_warnings/{warnId} {
+      allow get: if isSupremeOwner() && isValidBanHash(warnId);
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(warnId) &&
+        isValidOwnerWarningRecord(incoming()) &&
+        incoming().warnId == warnId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupremeOwner() &&
+        isValidBanHash(warnId) &&
+        isValidOwnerWarningRecord(incoming()) &&
+        incoming().warnId == existing().warnId &&
+        incoming().targetLabel == existing().targetLabel &&
+        incoming().targetType == existing().targetType &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'message',
+          'warningCount',
+          'updatedAt'
+        ]);
+      allow delete: if isSupremeOwner() && isValidBanHash(warnId);
+    }
+
+    // Authenticated player directory (owner/admin readable for 1-click player management)
+    match /player_directory/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPlayerDirectoryEntry(incoming()) &&
+        incoming().uid == userId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPlayerDirectoryEntry(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'level',
+          'bestScore',
+          'gamesPlayed',
+          'pointsBalance',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Zero-PII player gift box (sent by supreme owner, claimed by recipient)
+    match /player_gifts/{giftBoxId} {
+      allow get: if isValidBanHash(giftBoxId) && isSignedIn();
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(giftBoxId) &&
+        isValidPlayerGiftStatus(incoming()) &&
+        incoming().giftBoxId == giftBoxId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().points > 0 ||
+          incoming().freeHints > 0 ||
+          incoming().streakShields > 0 ||
+          incoming().eliminators > 0 ||
+          incoming().xp > 0 ||
+          incoming().unlockVip == true ||
+          incoming().unlockLiveDelta == true ||
+          incoming().unlockAdmin == true
+        );
+      allow update: if isValidBanHash(giftBoxId) &&
+        isValidPlayerGiftStatus(incoming()) &&
+        incoming().giftBoxId == existing().giftBoxId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isSupremeOwner() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'active',
+              'giftSeq',
+              'points',
+              'freeHints',
+              'streakShields',
+              'eliminators',
+              'xp',
+              'unlockVip',
+              'unlockLiveDelta',
+              'unlockAdmin',
+              'message',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().active == true &&
+            incoming().active == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'active',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSupremeOwner() && isValidBanHash(giftBoxId);
+    }
+
+    // Private supreme-owner directory of sent gifts
+    match /owner_gifts/{giftBoxId} {
+      allow get: if isSupremeOwner() && isValidBanHash(giftBoxId);
+      allow list: if isSupremeOwner();
+      allow create: if isSupremeOwner() &&
+        isValidBanHash(giftBoxId) &&
+        isValidOwnerGiftRecord(incoming()) &&
+        incoming().giftBoxId == giftBoxId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupremeOwner() &&
+        isValidBanHash(giftBoxId) &&
+        isValidOwnerGiftRecord(incoming()) &&
+        incoming().giftBoxId == existing().giftBoxId &&
+        incoming().targetLabel == existing().targetLabel &&
+        incoming().targetType == existing().targetType &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active',
+          'giftSeq',
+          'points',
+          'freeHints',
+          'streakShields',
+          'eliminators',
+          'xp',
+          'unlockVip',
+          'unlockLiveDelta',
+          'unlockAdmin',
+          'message',
+          'updatedAt'
+        ]);
+      allow delete: if isSupremeOwner() && isValidBanHash(giftBoxId);
+    }
+
+    function isValidPublicPlayerProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'ownerId',
+        'displayName',
+        'photoURL',
+        'level',
+        'bestScore',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid',
+        'ownerId',
+        'displayName',
+        'photoURL',
+        'level',
+        'bestScore',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isValidId(data.ownerId) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.photoURL is string && data.photoURL.size() <= 500 &&
+      data.level is number && data.level >= 1 && data.level <= 9999 &&
+      data.bestScore is number && data.bestScore >= 0 &&
+      data.gamesPlayed is number && data.gamesPlayed >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll([
+        'requestId',
+        'fromUid',
+        'fromName',
+        'fromPhotoURL',
+        'toUid',
+        'toName',
+        'toPhotoURL',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'requestId',
+        'fromUid',
+        'fromName',
+        'fromPhotoURL',
+        'toUid',
+        'toName',
+        'toPhotoURL',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.requestId) &&
+      isValidId(data.fromUid) &&
+      isValidId(data.toUid) &&
+      data.fromUid != data.toUid &&
+      data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 120 &&
+      data.fromPhotoURL is string && data.fromPhotoURL.size() <= 500 &&
+      data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 120 &&
+      data.toPhotoURL is string && data.toPhotoURL.size() <= 500 &&
+      data.status in ['pending', 'accepted', 'rejected'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+        'messageId',
+        'roomId',
+        'senderUid',
+        'senderName',
+        'senderPhotoURL',
+        'senderLevel',
+        'senderIsOwner',
+        'text',
+        'createdAt'
+      ]) && data.keys().hasOnly([
+        'messageId',
+        'roomId',
+        'senderUid',
+        'senderName',
+        'senderPhotoURL',
+        'senderLevel',
+        'senderIsOwner',
+        'text',
+        'createdAt'
+      ]) &&
+      isValidId(data.messageId) &&
+      isValidId(data.roomId) &&
+      isValidId(data.senderUid) &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+      data.senderPhotoURL is string && data.senderPhotoURL.size() <= 500 &&
+      data.senderLevel is number && data.senderLevel >= 1 && data.senderLevel <= 9999 &&
+      data.senderIsOwner is bool &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+      data.createdAt is timestamp;
+    }
+
+    function isFriendRoomMember(roomId) {
+      return isSignedIn() &&
+        isValidId(roomId) &&
+        exists(/databases/$(database)/documents/friend_requests/$(roomId)) &&
+        get(/databases/$(database)/documents/friend_requests/$(roomId)).data.status == 'accepted' &&
+        (
+          get(/databases/$(database)/documents/friend_requests/$(roomId)).data.fromUid == request.auth.uid ||
+          get(/databases/$(database)/documents/friend_requests/$(roomId)).data.toUid == request.auth.uid
+        );
+    }
+
+    // Zero-PII public player profiles (no emails) for player discovery and friend requests
+    match /public_players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().level >= 1;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPublicPlayerProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPublicPlayerProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'level',
+          'bestScore',
+          'gamesPlayed',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Friend requests and accepted friendships between two verified players
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn() &&
+        isValidId(requestId) &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidFriendRequest(incoming()) &&
+        incoming().requestId == requestId &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          exists(/databases/$(database)/documents/public_players/$(incoming().toUid)) ||
+          exists(/databases/$(database)/documents/users/$(incoming().toUid))
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidFriendRequest(incoming()) && (
+          isAdmin() || (
+            existing().status == 'pending' &&
+            existing().toUid == request.auth.uid &&
+            incoming().status in ['accepted', 'rejected'] &&
+            incoming().requestId == existing().requestId &&
+            incoming().fromUid == existing().fromUid &&
+            incoming().fromName == existing().fromName &&
+            incoming().fromPhotoURL == existing().fromPhotoURL &&
+            incoming().toUid == existing().toUid &&
+            incoming().toName == existing().toName &&
+            incoming().toPhotoURL == existing().toPhotoURL &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+    }
+
+    // Real-time chat rooms ('global' or accepted friend pair ID)
+    match /chat_rooms/{roomId}/messages/{messageId} {
+      allow get: if isValidId(roomId) &&
+        isValidId(messageId) &&
+        isSignedIn() &&
+        (roomId == 'global' || isFriendRoomMember(roomId) || isAdmin());
+      allow list: if isValidId(roomId) &&
+        isSignedIn() &&
+        (roomId == 'global' || isFriendRoomMember(roomId) || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        isValidId(messageId) &&
+        isValidChatMessage(incoming()) &&
+        incoming().messageId == messageId &&
+        incoming().roomId == roomId &&
+        incoming().senderUid == request.auth.uid &&
+        (incoming().senderIsOwner == false || isSupremeOwner()) &&
+        incoming().createdAt == request.time &&
+        (roomId == 'global' || isFriendRoomMember(roomId));
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isValidId(roomId) &&
+        isValidId(messageId) &&
+        (existing().senderUid == request.auth.uid || isAdmin());
+    }
+
+    function isValidVerifiedPlayer(data) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'style',
+        'label',
+        'active',
+        'grantedBy',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'style',
+        'label',
+        'active',
+        'grantedBy',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+      data.style in ['blue', 'gold', 'christmas', 'emerald', 'crimson', 'owner'] &&
+      data.label is string && data.label.size() >= 1 && data.label.size() <= 32 &&
+      data.active is bool &&
+      isValidId(data.grantedBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Zero-PII custom verification badges (readable by signed-in users, writable strictly by admin/owner)
+    match /verified_players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().active == true;
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidVerifiedPlayer(incoming()) &&
+        incoming().uid == userId &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(userId) &&
+        isValidVerifiedPlayer(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().grantedBy == existing().grantedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'style',
+          'label',
+          'active',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    function isFriendGiftPairMember(friendshipId, uidA, uidB) {
+      return isValidId(friendshipId) &&
+        exists(/databases/$(database)/documents/friend_requests/$(friendshipId)) &&
+        get(/databases/$(database)/documents/friend_requests/$(friendshipId)).data.status == 'accepted' &&
+        (
+          (get(/databases/$(database)/documents/friend_requests/$(friendshipId)).data.fromUid == uidA &&
+           get(/databases/$(database)/documents/friend_requests/$(friendshipId)).data.toUid == uidB) ||
+          (get(/databases/$(database)/documents/friend_requests/$(friendshipId)).data.fromUid == uidB &&
+           get(/databases/$(database)/documents/friend_requests/$(friendshipId)).data.toUid == uidA)
+        );
+    }
+
+    function isValidFriendGift(data) {
+      return data.keys().hasAll([
+        'giftId',
+        'friendshipId',
+        'fromUid',
+        'fromName',
+        'toUid',
+        'toName',
+        'itemId',
+        'itemTitle',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'xpBoostCharges',
+        'pointBoostCharges',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'giftId',
+        'friendshipId',
+        'fromUid',
+        'fromName',
+        'toUid',
+        'toName',
+        'itemId',
+        'itemTitle',
+        'points',
+        'freeHints',
+        'streakShields',
+        'eliminators',
+        'xp',
+        'xpBoostCharges',
+        'pointBoostCharges',
+        'unlockVip',
+        'unlockLiveDelta',
+        'unlockAdmin',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.giftId) &&
+      isValidId(data.friendshipId) &&
+      isValidId(data.fromUid) &&
+      isValidId(data.toUid) &&
+      data.fromUid != data.toUid &&
+      data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 120 &&
+      data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 120 &&
+      data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 64 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 100 &&
+      data.points is number && data.points >= 0 && data.points <= 100000 &&
+      data.freeHints is number && data.freeHints >= 0 && data.freeHints <= 100 &&
+      data.streakShields is number && data.streakShields >= 0 && data.streakShields <= 100 &&
+      data.eliminators is number && data.eliminators >= 0 && data.eliminators <= 100 &&
+      data.xp is number && data.xp >= 0 && data.xp <= 50000 &&
+      data.xpBoostCharges is number && data.xpBoostCharges >= 0 && data.xpBoostCharges <= 100 &&
+      data.pointBoostCharges is number && data.pointBoostCharges >= 0 && data.pointBoostCharges <= 100 &&
+      data.unlockVip is bool &&
+      data.unlockLiveDelta is bool &&
+      data.unlockAdmin is bool &&
+      data.message is string && data.message.size() <= 200 &&
+      data.status in ['pending', 'claimed'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      (
+        data.points > 0 ||
+        data.freeHints > 0 ||
+        data.streakShields > 0 ||
+        data.eliminators > 0 ||
+        data.xp > 0 ||
+        data.xpBoostCharges > 0 ||
+        data.pointBoostCharges > 0 ||
+        data.unlockVip == true ||
+        data.unlockLiveDelta == true ||
+        data.unlockAdmin == true
+      );
+    }
+
+    // Zero-PII shop gifts sent between accepted friends
+    match /friend_gifts/{giftId} {
+      allow get: if isSignedIn() &&
+        isValidId(giftId) &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(giftId) &&
+        isValidFriendGift(incoming()) &&
+        incoming().giftId == giftId &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isFriendGiftPairMember(incoming().friendshipId, incoming().fromUid, incoming().toUid);
+      allow update: if isVerifiedUser() &&
+        isValidId(giftId) &&
+        isValidFriendGift(incoming()) &&
+        existing().status == 'pending' &&
+        existing().toUid == request.auth.uid &&
+        incoming().status == 'claimed' &&
+        incoming().giftId == existing().giftId &&
+        incoming().friendshipId == existing().friendshipId &&
+        incoming().fromUid == existing().fromUid &&
+        incoming().fromName == existing().fromName &&
+        incoming().toUid == existing().toUid &&
+        incoming().toName == existing().toName &&
+        incoming().itemId == existing().itemId &&
+        incoming().itemTitle == existing().itemTitle &&
+        incoming().points == existing().points &&
+        incoming().freeHints == existing().freeHints &&
+        incoming().streakShields == existing().streakShields &&
+        incoming().eliminators == existing().eliminators &&
+        incoming().xp == existing().xp &&
+        incoming().xpBoostCharges == existing().xpBoostCharges &&
+        incoming().pointBoostCharges == existing().pointBoostCharges &&
+        incoming().unlockVip == existing().unlockVip &&
+        incoming().unlockLiveDelta == existing().unlockLiveDelta &&
+        incoming().unlockAdmin == existing().unlockAdmin &&
+        incoming().message == existing().message &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(giftId) &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+    }
+  }
+}

@@ -1,0 +1,1295 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Synced single-player color game statistics, wallet balance, unlocks, discovered colors, and top match times for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this progress record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total completed matches."
+        },
+        "totalRounds": {
+          "type": "number",
+          "description": "Total rounds answered."
+        },
+        "correctRounds": {
+          "type": "number",
+          "description": "Total rounds answered correctly."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest score achieved in a match."
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Highest consecutive answer streak."
+        },
+        "bestMixerAccuracy": {
+          "type": "number",
+          "description": "Best percentage accuracy in Mixer Lab."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Sound preference flag."
+        },
+        "pointsBalance": {
+          "type": "number",
+          "description": "Spendable points wallet balance."
+        },
+        "adminUnlocked": {
+          "type": "boolean",
+          "description": "Whether the player unlocked the Admin Panel."
+        },
+        "freeHints": {
+          "type": "number",
+          "description": "Remaining free hint charges."
+        },
+        "streakShields": {
+          "type": "number",
+          "description": "Remaining streak shield charges."
+        },
+        "liveDeltaUnlocked": {
+          "type": "boolean",
+          "description": "Whether live delta meter is unlocked in Mixer Lab."
+        },
+        "skipIntro": {
+          "type": "boolean",
+          "description": "Preference to skip the welcome intro."
+        },
+        "discoveredColors": {
+          "type": "array",
+          "description": "Up to 36 recently discovered color specimens."
+        },
+        "topTimes": {
+          "type": "array",
+          "description": "Up to 10 top match duration leaderboard entries."
+        },
+        "redeemedCodes": {
+          "type": "array",
+          "description": "Up to 50 uppercase redeem codes already claimed by this player."
+        },
+        "level": {
+          "type": "number",
+          "description": "Player progression level starting at 1."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Current experience points toward next level."
+        },
+        "eliminators": {
+          "type": "number",
+          "description": "Remaining 50/50 eliminator bomb charges."
+        },
+        "xpBoostCharges": {
+          "type": "number",
+          "description": "Remaining double XP boost charges."
+        },
+        "pointBoostCharges": {
+          "type": "number",
+          "description": "Remaining +50% points boost charges."
+        },
+        "vipUnlocked": {
+          "type": "boolean",
+          "description": "Whether the player unlocked the permanent VIP frame and +15% XP perk."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "gamesPlayed",
+        "totalRounds",
+        "correctRounds",
+        "bestScore",
+        "bestStreak",
+        "bestMixerAccuracy",
+        "soundEnabled",
+        "pointsBalance",
+        "adminUnlocked",
+        "freeHints",
+        "streakShields",
+        "liveDeltaUnlocked",
+        "skipIntro",
+        "discoveredColors",
+        "topTimes",
+        "redeemedCodes",
+        "level",
+        "xp",
+        "eliminators",
+        "xpBoostCharges",
+        "pointBoostCharges",
+        "vipUnlocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Grants Firestore admin privileges to a specific user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "GlobalAppConfig": {
+      "title": "GlobalAppConfig",
+      "description": "Global game parameters and announcement banner controlled by administrators.",
+      "type": "object",
+      "properties": {
+        "roundsPerMatch": {
+          "type": "number",
+          "description": "Rounds per standard match."
+        },
+        "survivalLives": {
+          "type": "number",
+          "description": "Lives in survival mode."
+        },
+        "basePoints": {
+          "type": "number",
+          "description": "Base points per correct round."
+        },
+        "hintPenalty": {
+          "type": "number",
+          "description": "Points deducted when using a paid hint."
+        },
+        "revealTargetCodeInPlay": {
+          "type": "boolean",
+          "description": "Practice mode flag showing chromatic name."
+        },
+        "adminUsers": {
+          "type": "array",
+          "description": "List of authorized admin emails."
+        },
+        "announcementText": {
+          "type": "string",
+          "description": "Global announcement banner message.",
+          "maxLength": 500
+        },
+        "announcementEnabled": {
+          "type": "boolean",
+          "description": "Whether the announcement banner is active."
+        },
+        "announcementTone": {
+          "type": "string",
+          "enum": ["neutral", "highlight", "alert"],
+          "description": "Visual tone of the announcement banner."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "roundsPerMatch",
+        "survivalLives",
+        "basePoints",
+        "hintPenalty",
+        "revealTargetCodeInPlay",
+        "adminUsers",
+        "announcementText",
+        "announcementEnabled",
+        "announcementTone",
+        "updatedAt"
+      ]
+    },
+    "RedeemCode": {
+      "title": "RedeemCode",
+      "description": "Promotional or reward code created by an administrator containing bundled game items and optional redemption prerequisites.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Uppercase alphanumeric code string matching the document ID.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the code can currently be redeemed."
+        },
+        "maxUses": {
+          "type": "number",
+          "description": "Maximum total redemptions allowed (0 for unlimited)."
+        },
+        "usesCount": {
+          "type": "number",
+          "description": "Current number of times this code has been redeemed."
+        },
+        "rewardPoints": {
+          "type": "number",
+          "description": "Points granted upon redemption."
+        },
+        "rewardFreeHints": {
+          "type": "number",
+          "description": "Free hint charges granted upon redemption."
+        },
+        "rewardStreakShields": {
+          "type": "number",
+          "description": "Streak shields granted upon redemption."
+        },
+        "rewardUnlockLiveDelta": {
+          "type": "boolean",
+          "description": "Grants the permanent live delta meter upgrade."
+        },
+        "rewardUnlockAdmin": {
+          "type": "boolean",
+          "description": "Grants permanent Admin Panel access."
+        },
+        "requiredPoints": {
+          "type": "number",
+          "description": "Minimum points balance required to redeem the code."
+        },
+        "requiredGames": {
+          "type": "number",
+          "description": "Minimum completed games required to redeem the code."
+        },
+        "requiredItem": {
+          "type": "string",
+          "enum": ["none", "free_hint", "streak_shield", "live_delta"],
+          "description": "Optional item prerequisite required in inventory to redeem."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin who created this code.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when code was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when code was last updated."
+        }
+      },
+      "required": [
+        "code",
+        "active",
+        "maxUses",
+        "usesCount",
+        "rewardPoints",
+        "rewardFreeHints",
+        "rewardStreakShields",
+        "rewardUnlockLiveDelta",
+        "rewardUnlockAdmin",
+        "requiredPoints",
+        "requiredGames",
+        "requiredItem",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BannedPlayerStatus": {
+      "title": "BannedPlayerStatus",
+      "description": "Zero-PII ban status record keyed by SHA-256 hex digest of a banned player identifier.",
+      "type": "object",
+      "properties": {
+        "banId": {
+          "type": "string",
+          "description": "SHA-256 hex digest of normalized email or UID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the ban is currently enforced."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason shown to the suspended player.",
+          "maxLength": 200
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the owner who created the ban.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ban was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status change."
+        }
+      },
+      "required": [
+        "banId",
+        "active",
+        "reason",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerBanRecord": {
+      "title": "OwnerBanRecord",
+      "description": "Private owner-only directory of banned player identifiers and reasons.",
+      "type": "object",
+      "properties": {
+        "banId": {
+          "type": "string",
+          "description": "Matching SHA-256 hex digest document ID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "targetLabel": {
+          "type": "string",
+          "description": "Player email or UID entered by the supreme owner.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["email", "uid"],
+          "description": "Identifier type for the banned player."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the ban is currently active."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Moderation reason for the ban.",
+          "maxLength": 200
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the supreme owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "banId",
+        "targetLabel",
+        "targetType",
+        "active",
+        "reason",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerWarningStatus": {
+      "title": "PlayerWarningStatus",
+      "description": "Zero-PII warning status record keyed by SHA-256 hex digest of a warned player identifier.",
+      "type": "object",
+      "properties": {
+        "warnId": {
+          "type": "string",
+          "description": "SHA-256 hex digest of normalized email or UID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the warning notice is currently active for the player."
+        },
+        "message": {
+          "type": "string",
+          "description": "Warning message shown to the warned player.",
+          "maxLength": 250
+        },
+        "warningCount": {
+          "type": "number",
+          "description": "Total number of warnings issued to this identifier."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the supreme owner who issued the warning.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the warning was first issued."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "warnId",
+        "active",
+        "message",
+        "warningCount",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerWarningRecord": {
+      "title": "OwnerWarningRecord",
+      "description": "Private owner-only directory of warned player identifiers, messages, and counts.",
+      "type": "object",
+      "properties": {
+        "warnId": {
+          "type": "string",
+          "description": "Matching SHA-256 hex digest document ID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "targetLabel": {
+          "type": "string",
+          "description": "Player email or UID entered by the supreme owner.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["email", "uid"],
+          "description": "Identifier type for the warned player."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the warning is currently active."
+        },
+        "message": {
+          "type": "string",
+          "description": "Warning text sent by the supreme owner.",
+          "maxLength": 250
+        },
+        "warningCount": {
+          "type": "number",
+          "description": "Total warnings accumulated."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the supreme owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "warnId",
+        "targetLabel",
+        "targetType",
+        "active",
+        "message",
+        "warningCount",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerDirectoryEntry": {
+      "title": "PlayerDirectoryEntry",
+      "description": "Authenticated player directory record synced for owner/admin player listing without manual email entry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable owner UID matching the Firebase Auth user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the Admin Panel player list.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address (PII restricted to owner/admins).",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "level": {
+          "type": "number",
+          "description": "Current player level."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest recorded match score."
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total completed matches."
+        },
+        "pointsBalance": {
+          "type": "number",
+          "description": "Current points balance."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the directory record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sync."
+        }
+      },
+      "required": [
+        "uid",
+        "ownerId",
+        "displayName",
+        "email",
+        "photoURL",
+        "level",
+        "bestScore",
+        "gamesPlayed",
+        "pointsBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerGiftStatus": {
+      "title": "PlayerGiftStatus",
+      "description": "Zero-PII player gift box keyed by SHA-256 hex digest of a player identifier.",
+      "type": "object",
+      "properties": {
+        "giftBoxId": {
+          "type": "string",
+          "description": "SHA-256 hex digest of normalized email or UID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the gift has not been claimed yet."
+        },
+        "giftSeq": {
+          "type": "number",
+          "description": "Monotonic gift number incremented whenever the owner sends a new gift."
+        },
+        "points": {
+          "type": "number",
+          "description": "Points included in the gift."
+        },
+        "freeHints": {
+          "type": "number",
+          "description": "Free hints included in the gift."
+        },
+        "streakShields": {
+          "type": "number",
+          "description": "Streak shields included in the gift."
+        },
+        "eliminators": {
+          "type": "number",
+          "description": "Eliminators included in the gift."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Experience points included in the gift."
+        },
+        "unlockVip": {
+          "type": "boolean",
+          "description": "Whether the gift grants VIP status."
+        },
+        "unlockLiveDelta": {
+          "type": "boolean",
+          "description": "Whether the gift unlocks the live Delta-E meter."
+        },
+        "unlockAdmin": {
+          "type": "boolean",
+          "description": "Whether the gift unlocks the local Admin Panel."
+        },
+        "message": {
+          "type": "string",
+          "description": "Custom gift message shown when the player opens the gift.",
+          "maxLength": 250
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the supreme owner who sent the gift.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "giftBoxId",
+        "active",
+        "giftSeq",
+        "points",
+        "freeHints",
+        "streakShields",
+        "eliminators",
+        "xp",
+        "unlockVip",
+        "unlockLiveDelta",
+        "unlockAdmin",
+        "message",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerGiftRecord": {
+      "title": "OwnerGiftRecord",
+      "description": "Private owner-only directory tracking gifted player identifiers, contents, and claim state.",
+      "type": "object",
+      "properties": {
+        "giftBoxId": {
+          "type": "string",
+          "description": "Matching SHA-256 hex digest document ID.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "targetLabel": {
+          "type": "string",
+          "description": "Player email or UID targeted by the supreme owner.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["email", "uid"],
+          "description": "Identifier type for the gifted player."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the latest gift is still unclaimed."
+        },
+        "giftSeq": {
+          "type": "number",
+          "description": "Monotonic gift number."
+        },
+        "points": {
+          "type": "number",
+          "description": "Points included in the gift."
+        },
+        "freeHints": {
+          "type": "number",
+          "description": "Free hints included in the gift."
+        },
+        "streakShields": {
+          "type": "number",
+          "description": "Streak shields included in the gift."
+        },
+        "eliminators": {
+          "type": "number",
+          "description": "Eliminators included in the gift."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Experience points included in the gift."
+        },
+        "unlockVip": {
+          "type": "boolean",
+          "description": "Whether VIP is unlocked."
+        },
+        "unlockLiveDelta": {
+          "type": "boolean",
+          "description": "Whether live Delta-E meter is unlocked."
+        },
+        "unlockAdmin": {
+          "type": "boolean",
+          "description": "Whether Admin Panel is unlocked."
+        },
+        "message": {
+          "type": "string",
+          "description": "Gift note sent by the owner.",
+          "maxLength": 250
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the supreme owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "giftBoxId",
+        "targetLabel",
+        "targetType",
+        "active",
+        "giftSeq",
+        "points",
+        "freeHints",
+        "streakShields",
+        "eliminators",
+        "xp",
+        "unlockVip",
+        "unlockLiveDelta",
+        "unlockAdmin",
+        "message",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicPlayerProfile": {
+      "title": "PublicPlayerProfile",
+      "description": "Zero-PII public player profile used for player discovery, friend requests, and leaderboard display.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable owner UID matching the Firebase Auth user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown in chat and friend lists.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "level": {
+          "type": "number",
+          "description": "Current player level."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest recorded match score."
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total completed matches."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "ownerId",
+        "displayName",
+        "photoURL",
+        "level",
+        "bestScore",
+        "gamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request and accepted friendship record between two authenticated players.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "description": "Deterministic sorted pair ID (uidA_uidB).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "description": "UID of the player who sent the friend request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "description": "Display name of the sender.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fromPhotoURL": {
+          "type": "string",
+          "description": "Avatar URL of the sender.",
+          "maxLength": 500
+        },
+        "toUid": {
+          "type": "string",
+          "description": "UID of the player receiving the friend request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toName": {
+          "type": "string",
+          "description": "Display name of the recipient.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "toPhotoURL": {
+          "type": "string",
+          "description": "Avatar URL of the recipient.",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"],
+          "description": "Current status of the friend request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "requestId",
+        "fromUid",
+        "fromName",
+        "fromPhotoURL",
+        "toUid",
+        "toName",
+        "toPhotoURL",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time chat message in either the global room or a private friend DM room.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "description": "Message document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Chat room ID ('global' or accepted friend pair ID).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "description": "UID of the message author.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the message author.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderPhotoURL": {
+          "type": "string",
+          "description": "Avatar URL of the message author.",
+          "maxLength": 500
+        },
+        "senderLevel": {
+          "type": "number",
+          "description": "Player level at send time."
+        },
+        "senderIsOwner": {
+          "type": "boolean",
+          "description": "Verified supreme owner badge flag."
+        },
+        "text": {
+          "type": "string",
+          "description": "Plain text message content.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when sent."
+        }
+      },
+      "required": [
+        "messageId",
+        "roomId",
+        "senderUid",
+        "senderName",
+        "senderPhotoURL",
+        "senderLevel",
+        "senderIsOwner",
+        "text",
+        "createdAt"
+      ]
+    },
+    "VerifiedPlayer": {
+      "title": "VerifiedPlayer",
+      "description": "Zero-PII custom verification badge granted by an administrator or supreme owner to a player UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the verified player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name snapshot for matching in chat and leaderboards.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "style": {
+          "type": "string",
+          "enum": ["blue", "gold", "christmas", "emerald", "crimson", "owner"],
+          "description": "Visual style of the custom verification badge seal."
+        },
+        "label": {
+          "type": "string",
+          "description": "Custom short label shown on the verification badge tooltip or pill.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the verification badge is currently active."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the admin or owner who issued the badge.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when verification was first granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest badge update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "style",
+        "label",
+        "active",
+        "grantedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendGift": {
+      "title": "FriendGift",
+      "description": "Zero-PII shop gift sent by one verified player to an accepted friend, claimed in real time by the recipient.",
+      "type": "object",
+      "properties": {
+        "giftId": {
+          "type": "string",
+          "description": "Unique gift document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendshipId": {
+          "type": "string",
+          "description": "Accepted friend_requests document ID linking sender and recipient.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the sender.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "description": "Public display name of the sender.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "toUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recipient friend.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toName": {
+          "type": "string",
+          "description": "Public display name of the recipient friend.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Shop catalog item identifier being gifted.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemTitle": {
+          "type": "string",
+          "description": "Human-readable name of the gifted item.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "points": {
+          "type": "number",
+          "description": "Points included in the gift (0 to 100000)."
+        },
+        "freeHints": {
+          "type": "number",
+          "description": "Free hint charges included."
+        },
+        "streakShields": {
+          "type": "number",
+          "description": "Streak shields included."
+        },
+        "eliminators": {
+          "type": "number",
+          "description": "50/50 eliminators included."
+        },
+        "xp": {
+          "type": "number",
+          "description": "XP points included."
+        },
+        "xpBoostCharges": {
+          "type": "number",
+          "description": "Double XP charges included."
+        },
+        "pointBoostCharges": {
+          "type": "number",
+          "description": "Bonus +50% points charges included."
+        },
+        "unlockVip": {
+          "type": "boolean",
+          "description": "Whether the gift unlocks VIP status."
+        },
+        "unlockLiveDelta": {
+          "type": "boolean",
+          "description": "Whether the gift unlocks the live Delta-E meter."
+        },
+        "unlockAdmin": {
+          "type": "boolean",
+          "description": "Whether the gift unlocks the local Admin Panel."
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional dedication message from the sender.",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "claimed"],
+          "description": "Current delivery state of the gift."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the gift was sent."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status change."
+        }
+      },
+      "required": [
+        "giftId",
+        "friendshipId",
+        "fromUid",
+        "fromName",
+        "toUid",
+        "toName",
+        "itemId",
+        "itemTitle",
+        "points",
+        "freeHints",
+        "streakShields",
+        "eliminators",
+        "xp",
+        "xpBoostCharges",
+        "pointBoostCharges",
+        "unlockVip",
+        "unlockLiveDelta",
+        "unlockAdmin",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Stores synced game progress for each authenticated user, readable and writable only by the owning user or an admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Stores granted administrator UIDs, manageable only by existing or bootstrapped administrators."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/GlobalAppConfig" },
+      "description": "Global game configuration and announcement banner, publicly readable and editable only by administrators."
+    },
+    "/redeem_codes/{codeId}": {
+      "schema": { "$ref": "#/entities/RedeemCode" },
+      "description": "Redeemable reward codes created by admins; single-code lookup allowed by exact ID, listing and management restricted to admins."
+    },
+    "/banned_players/{banId}": {
+      "schema": { "$ref": "#/entities/BannedPlayerStatus" },
+      "description": "Zero-PII ban status keyed by SHA-256 digest of identifier; single-doc lookup for signed-in users, management strictly restricted to the supreme owner."
+    },
+    "/owner_bans/{banId}": {
+      "schema": { "$ref": "#/entities/OwnerBanRecord" },
+      "description": "Private owner-only directory of banned player labels and reasons, readable and writable strictly by the supreme owner."
+    },
+    "/player_warnings/{warnId}": {
+      "schema": { "$ref": "#/entities/PlayerWarningStatus" },
+      "description": "Zero-PII warning status keyed by SHA-256 digest of identifier; single-doc lookup for signed-in users, management strictly restricted to the supreme owner."
+    },
+    "/owner_warnings/{warnId}": {
+      "schema": { "$ref": "#/entities/OwnerWarningRecord" },
+      "description": "Private owner-only directory of warned player labels, messages, and warning counts, readable and writable strictly by the supreme owner."
+    },
+    "/player_directory/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerDirectoryEntry" },
+      "description": "Player directory containing account email and display name for one-click owner moderation; strictly scoped so only the owner/admin or owning player can read it."
+    },
+    "/player_gifts/{giftBoxId}": {
+      "schema": { "$ref": "#/entities/PlayerGiftStatus" },
+      "description": "Zero-PII player gift box keyed by SHA-256 digest of identifier; single-doc lookup and claim by signed-in recipient, sending/deleting strictly restricted to the supreme owner."
+    },
+    "/owner_gifts/{giftBoxId}": {
+      "schema": { "$ref": "#/entities/OwnerGiftRecord" },
+      "description": "Private owner-only directory of sent gifts and recipient labels, readable and writable strictly by the supreme owner."
+    },
+    "/public_players/{userId}": {
+      "schema": { "$ref": "#/entities/PublicPlayerProfile" },
+      "description": "Zero-PII public player profiles readable by signed-in users for friend requests and community player lists."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests and accepted friendships between players; only participants can read, recipient can accept/reject, either can delete."
+    },
+    "/chat_rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Global chat room ('global') and private accepted-friend DM rooms keyed by deterministic sorted friend pair ID."
+    },
+    "/verified_players/{userId}": {
+      "schema": { "$ref": "#/entities/VerifiedPlayer" },
+      "description": "Zero-PII custom verification badges readable by signed-in players and strictly manageable only by admins or the supreme owner."
+    },
+    "/friend_gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/FriendGift" },
+      "description": "Zero-PII shop gifts sent between accepted friends; participants can read/delete, sender creates pending gift after verifying friendship, recipient marks claimed."
+    }
+  }
+}

@@ -61,13 +61,21 @@ export function RulesView({ onStartGame }: RulesViewProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm text-[#4B5563] leading-relaxed">
           <div className="space-y-2">
-            <p className="font-semibold text-[#121417]">Sistema de puntuación</p>
+            <p className="font-semibold text-[#121417]">Modos y formatos</p>
             <p>
-              Cada acierto suma <strong>100 puntos base</strong> más un bono de{' '}
-              <strong>+25 puntos por racha</strong> consecutiva. En{' '}
-              <strong>Mezcla Lab</strong>, la puntuación escala con tu
-              porcentaje de similitud perceptual (ΔE). Usar una pista descuenta
-              30 puntos de esa ronda.
+              Entrena en 10 modos: <strong>Código a color</strong>,{' '}
+              <strong>Color a código</strong>, <strong>Mezcla Lab</strong>,{' '}
+              <strong>Armonía</strong>, <strong>Memoria Visual</strong>,{' '}
+              <strong>Contraste WCAG</strong>, <strong>Gradiente</strong>,{' '}
+              <strong>Temperatura Kelvin</strong>,{' '}
+              <strong>Secuencia de Matiz</strong> y{' '}
+              <strong>Negativo RGB</strong>; además de 7 formatos incluyendo{' '}
+              <strong>Infinito Libre</strong> (guarda tu puntaje cuando quieras)
+              y la acción táctica <strong>Cambiar color</strong>. Cada 5.ª ronda
+              es una <strong>Ronda Dorada (×2 pts)</strong>; al alcanzar racha 5
+              activas <strong>Modo Fiebre (×1.5 pts)</strong>, respondiendo
+              rápido ganas <strong>Bono Reflejo (+50 / +100)</strong> y con{' '}
+              <strong>Apuesta ×2</strong> doblas el premio.
             </p>
           </div>
 
@@ -81,6 +89,10 @@ export function RulesView({ onStartGame }: RulesViewProps) {
               <li>
                 <span className="font-mono text-xs text-[#121417]">H</span> ·
                 Activar pista cromática
+              </li>
+              <li>
+                <span className="font-mono text-xs text-[#121417]">B</span> ·
+                Usar Bomba 50/50
               </li>
               <li>
                 <span className="font-mono text-xs text-[#121417]">Enter / Espacio</span> ·
